@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TafrighApp — تطبيق تفريغ السلع (نهائي)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>تطبيق تفريغ السلع — TafrighApp</h1>
+        <p class="muted">إدارة العمال، العمليات، والسحوبات — نسخة مفصّلة</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn" id="btnAddWorker">أضف عامل</button>
+        <button class="btn ghost" id="btnClearAll">حذف الكل</button>
+      </div>
+    </header>
+
+    <aside class="card sidebar">
+      <h3>قائمة العمال</h3>
+      <div id="workersList" class="workers-list"></div>
+
+      <hr>
+
+      <h4>فلترة الفترة</h4>
+      <label>من: <input type="date" id="startDate"></label>
+      <label>إلى: <input type="date" id="endDate"></label>
+      <div style="margin-top:8px">
+        <button class="btn" id="btnApplyPeriod">تطبيق الفلتر</button>
+        <button class="btn ghost" id="btnClearPeriod">مسح الفلتر</button>
+      </div>
+
+      <hr>
+
+      <h4>السحوبات للعامل المحدد</h4>
+      <div id="workerWithdrawals" class="muted">اختر عاملاً لعرض سحوباته</div>
+
+      <hr>
+
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap">
+        <button class="btn" id="btnExportOps">تصدير العمليات CSV</button>
+        <button class="btn" id="btnExportWithdrawals">تصدير السحوبات CSV</button>
+        <button class="btn ghost" id="btnExportBackup">تصدير نسخة احتياطية (JSON)</button>
+        <button class="btn ghost" id="btnImportBackup">استيراد نسخة (JSON)</button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="card">
+        <h3>أضف عملية تفريغ</h3>
+        <form id="operationForm" class="form-grid" autocomplete="off">
+          <label>اسم السلعة
+            <input type="text" id="itemName" placeholder="مثال: دقيق" required>
+          </label>
+          <label>الكمية
+            <input type="number" id="quantity" min="0" step="0.01" required>
+          </label>
+          <label>المعامل (قيمة/كمية)
+            <input type="number" id="factor" min="0" step="0.01" required>
+          </label>
+          <label>التاريخ
+            <input type="date" id="opDate" required>
+          </label>
+
+          <label class="full">اختَر العمال المشاركين
+            <div id="workersSelect" class="workers-select"></div>
+            <small class="muted">اضغط لتحديد أكثر من عامل</small>
+          </label>
+
+          <div class="form-actions full">
+            <button class="btn" type="submit">أضف العملية</button>
+            <button class="btn ghost" type="button" id="btnResetForm">إفراغ</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>سجل العمليات</h3>
+        <div class="table-wrap">
+          <table id="opsTable">
+            <thead>
+              <tr>
+                <th>العملية</th>
+                <th>كمية</th>
+                <th>معامل</th>
+                <th>المشاركون</th>
+                <th>معدل/عامل (د.ج)</th>
+                <th>تاريخ</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <h3 style="margin-top:16px">سجل السحوبات (ضمن الفترة)</h3>
+        <div class="table-wrap">
+          <table id="withdrawalsTable">
+            <thead>
+              <tr><th>العامل</th><th>المبلغ (د.ج)</th><th>تاريخ</th><th>ملاحظة</th><th>إجراءات</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card summary-card">
+        <h3>ملخص للفترة</h3>
+        <div id="summaryRange" class="summary"></div>
+      </div>
+    </main>
+
+    <footer>صُنِع بواسطة ABD ELHAKIM </footer>
+  </div>
+
+  <!-- قالب مودال التعديل -->
+  <template id="editModalTemplate">
+    <div class="modal-backdrop">
+      <div class="card modal">
+        <h3 id="modalTitle">تعديل</h3>
+        <form id="editForm" class="form-grid">
+          <label>اسم السلعة
+            <input type="text" id="editItemName" required>
+          </label>
+          <label>الكمية
+            <input type="number" id="editQuantity" min="0" step="0.01" required>
+          </label>
+          <label>المعامل
+            <input type="number" id="editFactor" min="0" step="0.01" required>
+          </label>
+          <label>التاريخ
+            <input type="date" id="editDate" required>
+          </label>
+          <label class="full">المشاركون
+            <div id="editWorkersSelect" class="workers-select"></div>
+          </label>
+
+          <div class="form-actions full" style="justify-content:flex-end">
+            <button class="btn" type="submit" id="saveEdit">حفظ</button>
+            <button class="btn ghost" type="button" id="cancelEdit">إلغاء</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  <!-- قالب مودال السحب -->
+  <template id="withdrawModalTemplate">
+    <div class="modal-backdrop">
+      <div class="card modal">
+        <h3>سحب من حساب العامل</h3>
+        <form id="withdrawForm" class="form-grid">
+          <label>العامل
+            <input type="text" id="withdrawWorkerName" disabled>
+          </label>
+          <label>المبلغ (د.ج)
+            <input type="number" id="withdrawAmount" min="0" step="0.01" required>
+          </label>
+          <label>التاريخ
+            <input type="date" id="withdrawDate" required>
+          </label>
+          <label class="full">ملاحظة
+            <input type="text" id="withdrawNote" placeholder="اختياري">
+          </label>
+
+          <div class="form-actions full" style="justify-content:flex-end">
+            <button class="btn" type="submit">تأكيد السحب</button>
+            <button class="btn ghost" type="button" id="cancelWithdraw">إلغاء</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  <input type="file" id="importFile" accept="application/json" style="display:none">
+
+  <script src="script.js" defer></script>
+</body>
+</html>
